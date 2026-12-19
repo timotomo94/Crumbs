@@ -15,6 +15,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -84,6 +85,9 @@ public class MainActivity extends Activity {
 
     /** The address the app view is showing. The bridge only answers while this is the Crumbs site. */
     private volatile String appAddress = "";
+    private boolean restarting;
+    private static long lastRestart;
+    private static int quickRestarts;
     private String readingId;
     private long readingSince;
     private int settled;
@@ -167,7 +171,31 @@ public class MainActivity extends Activity {
                     view.loadUrl("file:///android_asset/offline.html");
                 }
             }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                return startOver();
+            }
         });
+    }
+
+    /**
+     * Android stopped the process that draws web pages (it ran out of memory, or a page crashed it).
+     * Both views are unusable after that, so the screen is built again; the box is stored and survives.
+     * Without this, Android closes the whole app. Gives up if it keeps happening.
+     */
+    private boolean startOver() {
+        if (restarting) return true;
+        restarting = true;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastRestart < 20_000 && ++quickRestarts >= 3) {
+            finish();
+            return true;
+        }
+        if (now - lastRestart >= 20_000) quickRestarts = 0;
+        lastRestart = now;
+        ui.post(this::recreate);
+        return true;
     }
 
     private void openOutside(Uri address) {
@@ -265,6 +293,11 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String scheme = request.getUrl().getScheme();
                 return !"https".equals(scheme) && !"http".equals(scheme); // web pages only: no app links, no downloads
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                return startOver();
             }
         });
         panel.addView(reader, new LinearLayout.LayoutParams(MATCH, 0, 1));
