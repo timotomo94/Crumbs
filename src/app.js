@@ -8,7 +8,7 @@ import { SAMPLE } from './sample.js';
 import { decodeShare, shareLink } from './share.js';
 import { renderParts, stepAmounts } from './steps.js';
 import { openBook, openSettings } from './store.js';
-import { formatFraction, formatMinutes } from './units.js';
+import { convertTemperature, formatFraction, formatMinutes } from './units.js';
 
 const $ = (selector) => document.querySelector(selector);
 const config = window.CRUMBS_CONFIG ?? {};
@@ -102,6 +102,29 @@ function ingredientItem(ingredient, options) {
     line.amount && h('span', { class: 'amount' }, `${glue(line.amount)} `),
     line.name,
     line.note && h('span', { class: 'soft' }, `, ${line.note}`));
+}
+
+/** What to get out and get going before step 1, as labelled lists. Empty when the recipe names nothing. */
+function readyNodes(recipe, options) {
+  if (!recipe.ready) return [];
+  const { tools, oven, heat, water, ahead, waits } = recipe.ready;
+  const red = (text) => h('span', { class: 'amount' }, glue(text));
+  const shown = oven?.deg != null && convertTemperature(oven.deg, oven.unit, options.system);
+  const degrees = shown && red(`${shown.deg}°${shown.unit}`);
+  const going = [
+    degrees && (oven.step <= 1 ? h('li', {}, 'Heat the oven to ', degrees, '.') : h('li', {}, 'Oven at ', degrees, ` from step ${oven.step + 1}.`)),
+    oven && oven.deg == null && h('li', {}, `The oven is used in step ${oven.step + 1}.`),
+    ...heat.map((name) => h('li', {}, `Preheat the ${name}.`)),
+    water != null && h('li', {}, `Put water on to boil for step ${water + 1}.`),
+  ].filter(Boolean);
+  const list = (label, items) => (items.length ? [h('span', { class: 'printed' }, label), h('ul', { class: 'ingredients' }, items)] : []);
+  return [
+    ...list('Get going', going),
+    ...list('Tools', tools.map((tool) => h('li', {}, tool))),
+    ...list('Ready beforehand', ahead.map((i) => ingredientItem(recipe.ingredients[i], options))),
+    ...list('Allow time', waits.map((wait) => h('li', {},
+      wait.overnight ? red('Overnight') : red(formatMinutes(wait.minutes)), ` ${wait.what} in step ${wait.step + 1}`))),
+  ];
 }
 
 // ---------- 1. the box ----------
@@ -238,7 +261,8 @@ function renderCard(recipe) {
     h('div', { class: 'ruled' },
       h('span', { class: 'printed' }, 'Ingredients'),
       h('ul', { class: 'ingredients' }, recipe.ingredients.map((ingredient) => ingredientItem(ingredient, options))),
-      h('span', { class: 'printed' }, `Method · ${recipe.steps.length} ${recipe.steps.length === 1 ? 'card' : 'cards'}`),
+      readyNodes(recipe, options),
+      h('span', { class: 'printed' }, `Method · ${recipe.steps.length} ${recipe.steps.length === 1 ? 'step' : 'steps'}`),
       h('ol', { class: 'method' }, recipe.steps.map((step, n) => h('li', {}, h('span', { class: 'n' }, `${n + 1}`), h('span', {}, stepNodes(step, recipe)))))));
 
   $('#card-main').replaceChildren(...[!saved && h('p', { class: 'unsaved' }, 'Not in your box yet.'), card].filter(Boolean));
@@ -298,6 +322,18 @@ function releaseWakeLock() {
   wakeLock = null;
 }
 
+/** Cards before step 1: one, when the recipe names tools or something to get going. */
+const leadCards = (recipe) => (recipe.ready ? 1 : 0);
+const cardCount = (recipe) => leadCards(recipe) + recipe.steps.length;
+
+/** Card one: tools, oven, and anything that needs time. */
+function readyCard(recipe) {
+  return h('section', { class: 'slide', 'aria-label': `Card 1 of ${cardCount(recipe)}` },
+    h('article', { class: 'card step long ready' },
+      h('div', { class: 'card-head' }, h('span', { class: 'printed n' }, 'Before you start')),
+      h('div', { class: 'body', tabindex: '0' }, h('div', { class: 'ruled' }, readyNodes(recipe, view())))));
+}
+
 function stepCard(recipe, step, n) {
   const options = view();
   const length = step.text.length;
@@ -316,7 +352,7 @@ function stepCard(recipe, step, n) {
     showUnplaced && h('span', { class: 'printed', style: amounts.length ? 'margin-top: 10px' : null }, 'On the list, not named in a step'),
     showUnplaced && h('ul', {}, recipe.unplaced.map((i) => ingredientItem(recipe.ingredients[i], options))));
 
-  return h('section', { class: 'slide', 'aria-label': `Card ${n + 1} of ${recipe.steps.length}` },
+  return h('section', { class: 'slide', 'aria-label': `Card ${n + 1 + leadCards(recipe)} of ${cardCount(recipe)}` },
     h('article', { class: `card step ${length <= 130 ? 'short' : length <= 250 ? 'medium' : 'long'}` },
       h('div', { class: 'card-head' },
         h('span', { class: 'printed n' }, `Step ${n + 1}`),
@@ -338,7 +374,7 @@ const deckIndex = () => Math.round($('#deck').scrollLeft / Math.max($('#deck').c
 
 function updateCookBar(recipe) {
   const index = deckIndex();
-  const total = recipe.steps.length;
+  const total = cardCount(recipe);
   $('#cook-counter').textContent = index < total ? `Card ${index + 1} of ${total}` : 'Done';
   $('#cook-prev').disabled = index === 0;
   $('#cook-next').disabled = index >= total;
@@ -358,10 +394,10 @@ function renderCook(recipe, number) {
   show('cook');
   document.title = `${recipe.title} · Crumbs`;
   $('#cook-close').href = `#/card/${recipe.id}`;
-  if (!sameDeck || $('#deck').childElementCount !== recipe.steps.length + 1) {
-    $('#deck').replaceChildren(...recipe.steps.map((step, n) => stepCard(recipe, step, n)), doneCard(recipe));
+  if (!sameDeck || $('#deck').childElementCount !== cardCount(recipe) + 1) {
+    $('#deck').replaceChildren(...[recipe.ready && readyCard(recipe), ...recipe.steps.map((step, n) => stepCard(recipe, step, n)), doneCard(recipe)].filter(Boolean));
   }
-  turnTo(Math.min(Math.max(number - 1, 0), recipe.steps.length), { smooth: false });
+  turnTo(Math.min(Math.max(number - 1, 0), cardCount(recipe)), { smooth: false });
   updateCookBar(recipe);
   if (!wakeLock) keepAwake();
 }

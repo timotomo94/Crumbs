@@ -373,6 +373,7 @@ button { cursor: pointer; }
 .for-step .printed { display: block; margin-bottom: 7px; color: var(--ink-soft); }
 .for-step li { font-size: 16px; line-height: 1.45; }
 .for-step p { font-size: 14px; line-height: 1.4; color: var(--ink-soft); margin-bottom: 6px; }
+.ready .ruled > .printed:not(:first-child) { margin-top: var(--line); }
 .done .ruled { display: flex; flex-direction: column; justify-content: center; padding-bottom: 0; }
 .done .card-foot { flex: none; }
 .done .card-foot { padding-bottom: 8px; }
