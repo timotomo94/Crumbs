@@ -1,6 +1,7 @@
 // Turns a raw recipe (what was read from a page) into the recipe the app shows:
 // ingredients taken apart, steps linked to them. Pure functions, no DOM.
 import { parseIngredient } from './ingredient.js';
+import { getReady, hasReady } from './ready.js';
 import { linkSteps } from './steps.js';
 
 const LONG_STEP = 380; // characters; more than this does not fit one card on a phone
@@ -58,6 +59,7 @@ export function buildRecipe(raw) {
   const linked = Array.isArray(raw.parts) && raw.parts.length === raw.steps.length
     ? { steps: raw.steps.map((step, n) => ({ text: step.text, section: step.section ?? '', parts: raw.parts[n], pointsAtOthers: false })), unplaced: [] }
     : linkSteps(ingredients, steps);
+  const ready = getReady(raw.ingredients, linked.steps);
   return {
     id: raw.id ?? recipeId(raw),
     raw,
@@ -72,5 +74,6 @@ export function buildRecipe(raw) {
     ingredients,
     steps: linked.steps,
     unplaced: linked.unplaced,
+    ready: hasReady(ready) ? ready : null, // tools, oven and waits: the card before step 1
   };
 }

@@ -4,7 +4,7 @@ A static web app (hosted on GitHub Pages) that turns a recipe link into just the
 
 1. You paste the link to a recipe page.
 2. Crumbs reads the recipe the page publishes and leaves the story, ads and pop-ups behind.
-3. You get an **overview card** (ingredients, times, the whole method) and then **one card per step** to flip through while cooking.
+3. You get an **overview card** (ingredients, tools, times, the whole method) and then **one card per step** to flip through while cooking. The first card, *Before you start*, lists the tools to get out and what to get going, such as the oven.
 4. **Every step carries its quantities.** "Chop the tomatoes" becomes "Chop 2 tomatoes", so you don't scroll back to the ingredient list.
 5. Units are **metric by default**, switchable to imperial. Servings can be scaled up and down.
 6. Cards are saved in your own **recipe box** and can be **shared** as a link.
@@ -34,6 +34,15 @@ Try it without any link: on an empty box, tap *File a sample card*.
 - things that only sound like an ingredient: "the sauce" is not the soy sauce, "tofu mixture" is not the tofu
 
 What it can't know: a step that says "add the spices" or "the remaining ingredients" names nothing. Ingredients that no step names are never dropped: they are listed on the card of the step that points at them (or on the first card), under *On the list, not named in a step*.
+
+**Before you start.** Crumbs also reads the steps for what you need before step 1, and shows it on the overview and as the first cooking card:
+
+- *Tools*: the pots, pans, trays and gadgets the steps name ("a large skillet … the skillet" is one large frying pan; "two baking sheets" is two), plus a few the words imply (grated cheese needs a grater, drained beans a colander).
+- *Get going*: the oven temperature, anything else a step says to preheat, and water that has to boil.
+- *Ready beforehand*: ingredients the list wants prepared ("cashews, soaked overnight", "butter, softened").
+- *Allow time*: waits of half an hour or more (marinating, chilling, rising).
+
+It reads only the recipe's own words, so a tool no step mentions (a knife, a wooden spoon) is not listed, and an unusual phrasing can be missed. Storage tips ("reheat in the microwave") are left out.
 
 **Units.** Spoons stay spoons in both systems. Going metric, ounces and pounds become grams, and cups become millilitres for liquids and grams for things you would weigh (flour, sugar, rice, vegetables; from a table of typical weights per cup, so treat those as close, not exact). Oven temperatures use the usual pairs (350°F ↔ 180°C). If the author gives their own conversion ("1 cup (240 ml)"), that one is used.
 
@@ -71,6 +80,7 @@ Each deploy gives the stylesheet and scripts their own addresses (`styles.css?v=
 | Recipe | `src/recipe.js` | Builds the recipe the app shows from the raw one that is stored; splits very long paragraphs into several cards. |
 | Sharing | `src/share.js` | Packs a recipe into a link and checks everything that comes out of someone else's link. |
 | Storage | `src/store.js` | The recipe box and the unit setting, in localStorage. |
+| Before you start | `src/ready.js` | Finds tools, oven temperature, ingredients to prepare ahead and long waits in the recipe's text. |
 | Install hint | `src/install.js` | Decides when to show the iPhone and iPad install hint. |
 | App controller | `src/app.js` | Views, routing (`#/card/<id>`, `#/cook/<id>/<n>`, `#r=<shared>`), import form, cooking deck, screen wake lock, install. Recipe text only reaches the page as text, never as HTML. |
 | Sample | `src/sample.js` | A sample card written for Crumbs. |
