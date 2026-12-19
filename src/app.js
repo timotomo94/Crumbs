@@ -3,7 +3,7 @@
 import { ImportError, findUrl, importFromText, importFromUrl } from './import.js';
 import { amountText, ingredientLine } from './ingredient.js';
 import { showIosInstallHint } from './install.js';
-import { buildRecipe, recipeId, sourceName } from './recipe.js';
+import { buildRecipe, recipeId, renameRaw, sourceName } from './recipe.js';
 import { SAMPLE } from './sample.js';
 import { decodeShare, shareLink } from './share.js';
 import { renderParts, stepAmounts } from './steps.js';
@@ -239,7 +239,35 @@ function scaleControl(recipe) {
       h('button', { type: 'button', 'aria-label': 'More', onclick: () => setScale(recipe, scale + step) }, '+')));
 }
 
-function renderCard(recipe) {
+/** Give the card another name, in the box or (for a card not saved yet) in the draft. */
+function rename(recipe, title) {
+  const raw = renameRaw({ ...recipe.raw, id: recipe.id }, title);
+  if (!raw || raw.title === recipe.title) { renderCard(recipe); return; }
+  if (book.has(recipe.id)) {
+    if (!book.save(raw)) { toast('Couldn’t save the name: this browser’s storage is full or switched off.'); return; }
+  } else {
+    holdDraft(raw);
+  }
+  renderCard(buildRecipe(raw));
+}
+
+/** The card's name with a pencil beside it, or the field to type a new one. */
+function titleRow(recipe, renaming) {
+  if (!renaming) {
+    return h('div', { class: 'title-row' },
+      h('h1', {}, recipe.title),
+      h('button', { class: 'rename-go', type: 'button', 'aria-label': 'Rename this card', onclick: () => renderCard(recipe, { renaming: true }) }, icon('edit')));
+  }
+  const input = h('input', { class: 'rename-input', id: 'rename-input', type: 'text', value: recipe.title, maxlength: '200', autocomplete: 'off', enterkeyhint: 'done' });
+  return h('form', { class: 'rename', onsubmit: (event) => { event.preventDefault(); rename(recipe, input.value); },
+    onkeydown: (event) => { if (event.key === 'Escape') renderCard(recipe); } },
+    h('label', { class: 'printed', for: 'rename-input' }, 'Name of this card'),
+    input,
+    h('button', { class: 'link', type: 'submit' }, 'Save name'),
+    h('button', { class: 'link', type: 'button', onclick: () => renderCard(recipe) }, 'Cancel'));
+}
+
+function renderCard(recipe, { renaming = false } = {}) {
   current = recipe;
   show('card');
   document.title = `${recipe.title} · Crumbs`;
@@ -257,7 +285,7 @@ function renderCard(recipe) {
       : recipe.author && h('span', { class: 'printed' }, 'From', h('b', {}, recipe.author)));
 
   const card = h('article', { class: 'card recipe' },
-    h('div', { class: 'card-head' }, h('h1', {}, recipe.title), facts),
+    h('div', { class: 'card-head' }, titleRow(recipe, renaming), facts),
     h('div', { class: 'ruled' },
       h('span', { class: 'printed' }, 'Ingredients'),
       h('ul', { class: 'ingredients' }, recipe.ingredients.map((ingredient) => ingredientItem(ingredient, options))),
@@ -272,6 +300,7 @@ function renderCard(recipe) {
       ? h('button', { class: 'button ghost narrow', type: 'button', onclick: () => removeFromBox(recipe) }, 'Remove')
       : h('button', { class: 'button ghost narrow', type: 'button', onclick: () => saveToBox(recipe) }, 'Save'),
     h('button', { class: 'button ghost narrow', type: 'button', 'aria-label': 'Share this card', onclick: () => share(recipe) }, icon('share')));
+  if (renaming) { $('#rename-input').focus(); $('#rename-input').select(); }
 }
 
 function saveToBox(recipe) {

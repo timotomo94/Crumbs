@@ -7,7 +7,7 @@ A static web app (hosted on GitHub Pages) that turns a recipe link into just the
 3. You get an **overview card** (ingredients, tools, times, the whole method) and then **one card per step** to flip through while cooking. The first card, *Before you start*, lists the tools to get out and what to get going, such as the oven.
 4. **Every step carries its quantities.** "Chop the tomatoes" becomes "Chop 2 tomatoes", so you don't scroll back to the ingredient list.
 5. Units are **metric by default**, switchable to imperial. Servings can be scaled up and down.
-6. Cards are saved in your own **recipe box** and can be **shared** as a link.
+6. Cards are saved in your own **recipe box** and can be **shared** as a link. A card can be **renamed** at any time with the pencil beside its name.
 
 Try it without any link: on an empty box, tap *File a sample card*.
 

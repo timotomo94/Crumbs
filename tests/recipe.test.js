@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRecipe, recipeId, sourceName, splitLongStep } from '../src/recipe.js';
+import { buildRecipe, recipeId, renameRaw, sourceName, splitLongStep } from '../src/recipe.js';
 import { SAMPLE } from '../src/sample.js';
 import { stepText } from '../src/steps.js';
 
@@ -39,4 +39,15 @@ test('steps linked by another engine are used as given', () => {
 test('sourceName', () => {
   assert.equal(sourceName('https://www.example.com/a/b'), 'example.com');
   assert.equal(sourceName(''), '');
+});
+
+test('a renamed card stays the same card', () => {
+  const before = buildRecipe(SAMPLE);
+  const renamed = renameRaw(SAMPLE, '  Friday   gnocchi ');
+  assert.equal(renamed.title, 'Friday gnocchi');
+  assert.equal(renamed.id, before.id);
+  assert.equal(buildRecipe(renamed).id, before.id);
+  assert.deepEqual(renamed.ingredients, SAMPLE.ingredients);
+  assert.equal(renameRaw(SAMPLE, '   '), null);
+  assert.equal(renameRaw(SAMPLE, 'x'.repeat(300)).title.length, 200);
 });
