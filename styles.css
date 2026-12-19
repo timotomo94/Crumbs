@@ -221,6 +221,17 @@ button { cursor: pointer; }
 
 /* ---------- 1. the box ---------- */
 
+/* A manila slip with the install instructions, on iPhone and iPad. */
+.install-hint {
+  display: flex; align-items: flex-start; gap: 14px;
+  margin: 2px 0 8px; padding: 10px 12px;
+  background: var(--manila); color: var(--manila-ink); border-radius: 3px;
+  font-size: 14px; line-height: 1.45;
+}
+.install-hint .icon { width: 15px; height: 15px; vertical-align: -2px; }
+.install-hint .link { flex: none; padding: 0; font-size: 14px; line-height: 1.45; white-space: nowrap; }
+.install-hint :focus-visible { outline-color: var(--manila-ink); }
+
 #view-home h1 {
   margin: 14px 0 20px;
   font: 700 clamp(24px, 7vw, 30px)/1.25 var(--typed);

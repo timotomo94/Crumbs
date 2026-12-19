@@ -20,6 +20,17 @@ What it can't do: sites that turn automated visitors away (a bot check) will usu
 
 The free plan allows 100,000 requests a day, far more than a recipe box needs.
 
+## Nothing here is secret
+
+This repository is public, so it helps to be clear about what is in it:
+
+- **The Worker needs no API key, password or token.** There is nothing to protect and nothing to leak.
+- **The Worker's address in `config.js` is public on purpose.** The app in every visitor's browser has to know it. Treat it like the site's own address.
+- **Setting it up puts nothing in GitHub.** You paste the code into Cloudflare's dashboard yourself; no Cloudflare token or GitHub secret is involved.
+- **Never put a key in `config.js` or anywhere else in this repository**, now or later. If Crumbs ever gets a feature that needs one (an AI rewrite, say), the key goes into the Worker as a Cloudflare *secret* (**Settings → Variables and Secrets → type "Secret"**). It then lives encrypted at Cloudflare, only the Worker can read it, and it never reaches the browser or this repository.
+
+What `ALLOWED_ORIGINS` does and doesn't do: it stops other websites from using your Worker through their visitors' browsers. It does not stop someone who writes their own program and pretends to be your site. The worst they can do is fetch public web pages through your Worker and use up your free daily allowance; they can't reach anything private, and the free plan can't run up a bill. If that ever happens, add a rate limiting rule in Cloudflare or simply rename the Worker.
+
 ## What it does
 
 `GET <worker>?url=<address of a recipe page>` fetches that page and returns its HTML with the headers a browser needs to read it. It only fetches public `http(s)` pages, identifies itself with its own User-Agent, stores nothing, and refuses pages over 3 MB.

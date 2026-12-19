@@ -14,7 +14,7 @@ Try it without any link: on an empty box, tap *File a sample card*.
 ## Install on your phone
 
 - **Android (Chrome):** open the site and tap **Install app** in the top bar, or use the browser menu → *Add to Home screen*. After that, Crumbs also shows up in the share sheet: on a recipe page, *Share → Crumbs* makes the card directly.
-- **iPhone (Safari):** open the site, tap the Share button, then *Add to Home Screen*. Needs iOS 16.4 or newer.
+- **iPhone and iPad:** open the site, tap the Share button, then *Add to Home Screen*. iOS doesn't let a site offer an install button, so Crumbs shows this as a hint on those devices until it is closed or the app runs from the home screen. Install before saving cards: the home-screen app keeps its own box, separate from the browser's. Needs iOS 16.4 or newer.
 
 ## How a link becomes a card
 
@@ -71,6 +71,7 @@ Each deploy gives the stylesheet and scripts their own addresses (`styles.css?v=
 | Recipe | `src/recipe.js` | Builds the recipe the app shows from the raw one that is stored; splits very long paragraphs into several cards. |
 | Sharing | `src/share.js` | Packs a recipe into a link and checks everything that comes out of someone else's link. |
 | Storage | `src/store.js` | The recipe box and the unit setting, in localStorage. |
+| Install hint | `src/install.js` | Decides when to show the iPhone and iPad install hint. |
 | App controller | `src/app.js` | Views, routing (`#/card/<id>`, `#/cook/<id>/<n>`, `#r=<shared>`), import form, cooking deck, screen wake lock, install. Recipe text only reaches the page as text, never as HTML. |
 | Sample | `src/sample.js` | A sample card written for Crumbs. |
 | Typefaces | `fonts/` | Courier Prime and Archivo, hosted with the site (no requests to a font service, and they work offline). Both are under the SIL Open Font License; the licence texts are in the folder. |

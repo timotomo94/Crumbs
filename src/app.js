@@ -2,6 +2,7 @@
 // Recipe text only ever reaches the page as text nodes, never as HTML.
 import { ImportError, findUrl, importFromText, importFromUrl } from './import.js';
 import { amountText, ingredientLine } from './ingredient.js';
+import { showIosInstallHint } from './install.js';
 import { buildRecipe, recipeId, sourceName } from './recipe.js';
 import { SAMPLE } from './sample.js';
 import { decodeShare, shareLink } from './share.js';
@@ -489,6 +490,16 @@ function initInstall() {
     $('#install').hidden = true;
   });
   window.addEventListener('appinstalled', () => { $('#install').hidden = true; });
+
+  // iPhone and iPad: a hint instead of a button, until it is closed or the app runs from the home screen.
+  const HINT_KEY = 'crumbs.iosHint';
+  const remembered = (() => { try { return localStorage.getItem(HINT_KEY) === 'closed'; } catch { return false; } })();
+  const installed = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  $('#ios-hint').hidden = !showIosInstallHint(navigator, { installed, dismissed: remembered });
+  $('#ios-hint-close').addEventListener('click', () => {
+    $('#ios-hint').hidden = true;
+    try { localStorage.setItem(HINT_KEY, 'closed'); } catch { /* storage off: it will show again next time */ }
+  });
 }
 
 init();
