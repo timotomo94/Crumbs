@@ -38,6 +38,12 @@
     </header>
 
     <main>
+      <!-- iPhone and iPad only: iOS has no install button, so say how (see src/install.js) -->
+      <div class="install-hint" id="ios-hint" hidden>
+        <p>Keep Crumbs as an app: tap <svg class="icon" aria-hidden="true"><use href="#i-share"/></svg><span class="sr-only">the Share button</span>, then “Add to Home Screen”. Do it before you save cards, because the app keeps its own box.</p>
+        <button class="link" type="button" id="ios-hint-close">Got it</button>
+      </div>
+
       <h1>Just the recipe, <span class="typed-under">one card at a time.</span></h1>
 
       <form class="card new-card" id="import-form" novalidate>
