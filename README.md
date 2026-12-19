@@ -14,11 +14,12 @@ Try it without any link: on an empty box, tap *File a sample card*.
 ## Install on your phone
 
 - **Android (Chrome):** open the site and tap **Install app** in the top bar, or use the browser menu → *Add to Home screen*. After that, Crumbs also shows up in the share sheet: on a recipe page, *Share → Crumbs* makes the card directly.
+- **Android, as a real app:** for recipe sites that turn the web version away, there is an app you install from a file. It opens the recipe page in its own browser view and reads it there. See [`android/README.md`](android/README.md).
 - **iPhone and iPad:** open the site, tap the Share button, then *Add to Home Screen*. iOS doesn't let a site offer an install button, so Crumbs shows this as a hint on those devices until it is closed or the app runs from the home screen. Install before saving cards: the home-screen app keeps its own box, separate from the browser's. Needs iOS 16.4 or newer.
 
 ## How a link becomes a card
 
-**Fetching the page.** A web page may not read other websites, so a go-between fetches the recipe page. Crumbs tries, in this order:
+**Fetching the page.** A web page may not read other websites, so a go-between fetches the recipe page. Inside the [Android app](android/README.md) the app itself opens the page first, in a browser view on your phone. Otherwise, and after that, Crumbs tries, in this order:
 
 1. **Your own fetcher**, if you set one up (a small Cloudflare Worker, see [`worker/README.md`](worker/README.md)).
 2. **A public reader**, [Jina Reader](https://jina.ai/reader/) (`r.jina.ai`), free and without an account. The link you paste is sent to it.
@@ -81,6 +82,7 @@ Each deploy gives the stylesheet and scripts their own addresses (`styles.css?v=
 | Sharing | `src/share.js` | Packs a recipe into a link and checks everything that comes out of someone else's link. |
 | Storage | `src/store.js` | The recipe box and the unit setting, in localStorage. |
 | Before you start | `src/ready.js` | Finds tools, oven temperature, ingredients to prepare ahead and long waits in the recipe's text. |
+| Android app | `android/`, `src/native.js`, `.github/workflows/android.yml` | A small shell around the site that can open recipe pages in its own browser view. Built, signed and published by a workflow. |
 | Install hint | `src/install.js` | Decides when to show the iPhone and iPad install hint. |
 | App controller | `src/app.js` | Views, routing (`#/card/<id>`, `#/cook/<id>/<n>`, `#r=<shared>`), import form, cooking deck, screen wake lock, install. Recipe text only reaches the page as text, never as HTML. |
 | Sample | `src/sample.js` | A sample card written for Crumbs. |

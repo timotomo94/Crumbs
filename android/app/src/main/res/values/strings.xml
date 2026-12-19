@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Crumbs</string>
+    <string name="reading">Reading %1$s…</string>
+    <string name="use_page">Use this page</string>
+    <string name="cancel">Cancel</string>
+</resources>

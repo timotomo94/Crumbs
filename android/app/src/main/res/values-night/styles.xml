@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="box">#171A16</color>
+    <color name="on_box">#E9E3D2</color>
+
+    <style name="Crumbs" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/box</item>
+        <item name="android:statusBarColor">@color/box</item>
+        <item name="android:navigationBarColor">@color/box</item>
+    </style>
+</resources>

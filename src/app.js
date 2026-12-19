@@ -1,8 +1,9 @@
 // App controller: the box (import + saved cards), the recipe card, and the cooking cards.
 // Recipe text only ever reaches the page as text nodes, never as HTML.
-import { ImportError, findUrl, importFromText, importFromUrl } from './import.js';
+import { ImportError, findUrl, importFromText, importFromUrl, pageSources } from './import.js';
 import { amountText, ingredientLine } from './ingredient.js';
 import { showIosInstallHint } from './install.js';
+import { nativeBridge } from './native.js';
 import { buildRecipe, recipeId, renameRaw, sourceName } from './recipe.js';
 import { SAMPLE } from './sample.js';
 import { decodeShare, shareLink } from './share.js';
@@ -12,6 +13,7 @@ import { convertTemperature, formatFraction, formatMinutes } from './units.js';
 
 const $ = (selector) => document.querySelector(selector);
 const config = window.CRUMBS_CONFIG ?? {};
+const bridge = nativeBridge(window); // the Android app, when Crumbs runs inside it
 const book = openBook(localStorage);
 const settings = openSettings(localStorage);
 const DRAFT_KEY = 'crumbs.draft';
@@ -186,13 +188,14 @@ async function importLink(input) {
   $('#import-go').disabled = true;
   setStatus(`Reading ${site}`, { busy: true });
   try {
-    const { raw } = await importFromUrl(url, { config });
+    const { raw } = await importFromUrl(url, { config, sources: pageSources(config, { bridge }) });
     openImported(raw);
   } catch (err) {
     if (!(err instanceof ImportError)) throw err;
     const messages = {
       blocked: `${site} turned the reader away (it checks for automated visitors). You can still make the card from the page’s text.`,
       'no-recipe': `The page was read, but no recipe was found in it. You can make the card from the page’s text instead.`,
+      cancelled: 'Stopped reading the page. You can still make the card from the page’s text.',
       offline: 'The page could not be fetched. Check your connection and try again, or make the card from the page’s text.',
     };
     setStatus(messages[err.reason]);
@@ -323,6 +326,10 @@ function removeFromBox(recipe) {
 async function share(recipe) {
   const link = await shareLink(recipe.raw, location.href);
   const data = { title: recipe.title, text: `${recipe.title}, as a Crumbs card`, url: link };
+  if (!navigator.share && typeof bridge?.share === 'function') { // the Android app has its own share sheet
+    bridge.share(recipe.title, link);
+    return;
+  }
   if (navigator.share) {
     try {
       await navigator.share(data);
@@ -345,6 +352,11 @@ async function keepAwake() {
   try {
     wakeLock = await navigator.wakeLock?.request('screen');
   } catch { /* not allowed right now (battery saver, hidden tab): cooking still works */ }
+  // Inside the Android app the page has no wake lock of its own; the app keeps the screen on instead.
+  if (!wakeLock && typeof bridge?.keepAwake === 'function') {
+    bridge.keepAwake(true);
+    wakeLock = { release: async () => bridge.keepAwake(false) };
+  }
 }
 function releaseWakeLock() {
   wakeLock?.release().catch(() => {});
