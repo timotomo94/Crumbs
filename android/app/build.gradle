@@ -1,0 +1,62 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The release build is signed with a keystore the workflow makes at build time (see ../signing).
+// Its path and password arrive in the environment; nothing about the key is in this repository.
+def keystore = System.getenv('CRUMBS_KEYSTORE')
+def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+// For trying the app against a site on your own computer:
+//   gradle assembleDebug -PappUrl=http://localhost:8000/ -PallowHttp=true
+def appUrl = project.findProperty('appUrl') ?: 'https://timotomo94.github.io/Crumbs/'
+def allowHttp = project.findProperty('allowHttp') == 'true'
+
+android {
+    namespace 'io.github.timotomo94.crumbs'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'io.github.timotomo94.crumbs'
+        minSdk 26
+        targetSdk 34
+        versionCode build
+        versionName "1.${build}"
+        // The app is a shell around the site: this is the page it shows.
+        buildConfigField 'String', 'APP_URL', "\"${appUrl}\""
+        buildConfigField 'boolean', 'ALLOW_HTTP', "${allowHttp}"
+        manifestPlaceholders = [allowHttp: "${allowHttp}"]
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        release {
+            if (keystore) {
+                storeFile file(keystore)
+                storeType 'pkcs12'
+                storePassword System.getenv('CRUMBS_KEYSTORE_PASSWORD')
+                keyAlias 'crumbs'
+                keyPassword System.getenv('CRUMBS_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystore ? signingConfigs.release : null
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+}

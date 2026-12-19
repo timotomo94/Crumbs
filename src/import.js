@@ -1,14 +1,20 @@
 // Gets a recipe page for the app. A web page may not read other sites directly, so a go-between
-// fetches it: your own Cloudflare Worker if one is configured (see worker/), then a free public
-// page reader. Each result is searched for a recipe; the first one found wins. If nobody can
+// fetches it: the Android app's own browser view when Crumbs runs inside the app (see native.js),
+// your own Cloudflare Worker if one is configured (see worker/), then a free public page reader. Each result is searched for a recipe; the first one found wins. If nobody can
 // get the page (some sites turn away anything automated), the app asks for pasted text instead.
 import { isBotCheck, isUsable, recipeFromPage, recipeFromText } from './extract.js';
+import { readInApp } from './native.js';
 
 const TIMEOUT_MS = 25000;
 
-/** The ways to get a page, in the order they are tried. Each has a name and a request(url). */
-export function pageSources(config = {}) {
+/**
+ * The ways to get a page, in the order they are tried. Each has a name and either a request(url)
+ * to fetch, or a read(url) that resolves to the page itself.
+ * `bridge` is the Android app's bridge when Crumbs runs inside it.
+ */
+export function pageSources(config = {}, { bridge = null } = {}) {
   const sources = [];
+  if (bridge) sources.push({ name: 'the app', read: (url) => readInApp(url, { bridge }) });
   const worker = (config.fetchWorkerUrl ?? '').trim();
   if (worker) {
     sources.push({ name: 'your Worker', request: (url) => [`${worker}${worker.includes('?') ? '&' : '?'}url=${encodeURIComponent(url)}`, {}] });
@@ -36,7 +42,7 @@ export function findUrl(input) {
 }
 
 export class ImportError extends Error {
-  /** reason: 'blocked' (a site turned us away), 'no-recipe' (page read, no recipe in it), 'offline' */
+  /** reason: 'blocked' (a site turned us away), 'no-recipe' (page read, no recipe in it), 'offline', 'cancelled' (the user stopped it) */
   constructor(reason, attempts) {
     super(`Could not import: ${reason}`);
     this.reason = reason;
@@ -54,14 +60,23 @@ export async function importFromUrl(url, { config = {}, fetchImpl = fetch, sourc
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      const [address, options] = source.request(url);
-      const response = await fetchImpl(address, { ...options, signal: controller.signal });
-      const body = await response.text();
+      let body;
+      let status = 200;
+      if (source.read) {
+        body = await source.read(url);
+      } else {
+        const [address, options] = source.request(url);
+        const response = await fetchImpl(address, { ...options, signal: controller.signal });
+        body = await response.text();
+        status = response.status;
+      }
       const raw = recipeFromPage(body, url);
       if (isUsable(raw)) return { raw, via: source.name };
-      attempts.push({ source: source.name, result: isBotCheck(body) || [401, 403, 429, 451, 503].includes(response.status) ? 'blocked' : 'no-recipe' });
+      attempts.push({ source: source.name, result: isBotCheck(body) || [401, 403, 429, 451, 503].includes(status) ? 'blocked' : 'no-recipe' });
     } catch (err) {
       attempts.push({ source: source.name, result: 'failed', detail: String(err?.message ?? err) });
+      // Closing the app's reader means "stop", not "try another way".
+      if (source.read && err?.message === 'cancelled') throw new ImportError('cancelled', attempts);
     } finally {
       clearTimeout(timer);
     }

@@ -1,0 +1,98 @@
+# Builds the Android app (android/) and puts the install file on the repository's Releases page.
+#
+# Pull requests: the app is compiled, to catch mistakes. Nothing is signed or published.
+# main (and "Run workflow"): the app is signed and published as
+#   https://github.com/<owner>/<repo>/releases/download/android/crumbs.apk
+#
+# Signing needs one repository secret, CRUMBS_SIGNING_PASSPHRASE (Settings -> Secrets and
+# variables -> Actions). See android/README.md. Without it, the release job says so and stops.
+name: Android app
+
+on:
+  pull_request:
+    paths: ['android/**', '.github/workflows/android.yml']
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Compile the app
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+
+  release:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to publish the install file as a release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is the signing passphrase set?
+        id: key
+        env:
+          HAS_PASSPHRASE: ${{ secrets.CRUMBS_SIGNING_PASSPHRASE != '' }}
+        run: |
+          echo "present=$HAS_PASSPHRASE" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_PASSPHRASE" != "true" ]; then
+            echo "::warning::No app was published: the repository secret CRUMBS_SIGNING_PASSPHRASE is not set. See android/README.md."
+          fi
+      - uses: actions/setup-java@v4
+        if: steps.key.outputs.present == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.key.outputs.present == 'true'
+        with:
+          gradle-version: '8.14.3'
+      - name: Build and sign
+        if: steps.key.outputs.present == 'true'
+        env:
+          # Only this step sees the passphrase. The keystore made from it is deleted before the step ends.
+          CRUMBS_SIGNING_PASSPHRASE: ${{ secrets.CRUMBS_SIGNING_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet 'cryptography==50.0.1'
+          keystore="$RUNNER_TEMP/crumbs.p12"
+          made="$(python3 android/signing/make_keystore.py "$keystore")"
+          password="$(printf '%s\n' "$made" | sed -n 1p)"
+          echo "::add-mask::$password"
+          echo "Signing certificate (SHA-256): $(printf '%s\n' "$made" | sed -n 2p)"
+          unset CRUMBS_SIGNING_PASSPHRASE
+          (cd android && CRUMBS_KEYSTORE="$keystore" CRUMBS_KEYSTORE_PASSWORD="$password" gradle --no-daemon assembleRelease)
+          rm -f "$keystore"
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/crumbs.apk"
+      - name: Publish the install file
+        if: steps.key.outputs.present == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          notes="Crumbs for Android, build $GITHUB_RUN_NUMBER. Download crumbs.apk on your Android phone and open it to install. How to install: https://github.com/$GITHUB_REPOSITORY/blob/main/android/README.md"
+          if gh release view android > /dev/null 2>&1; then
+            gh release upload android "$RUNNER_TEMP/crumbs.apk" --clobber
+            gh release edit android --notes "$notes"
+          else
+            gh release create android "$RUNNER_TEMP/crumbs.apk" --title "Crumbs for Android" --notes "$notes" --target "$GITHUB_SHA"
+          fi

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The colours of the box the cards are filed in (styles.css: box, on-box). -->
+    <color name="box">#4F5A49</color>
+    <color name="on_box">#F8F2E1</color>
+    <color name="icon_background">#4F5A49</color>
+
+    <style name="Crumbs" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/box</item>
+        <item name="android:statusBarColor">@color/box</item>
+        <item name="android:navigationBarColor">@color/box</item>
+    </style>
+</resources>
