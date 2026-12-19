@@ -39,6 +39,15 @@ export function recipeId(raw) {
   return ((a >>> 0) * 4096 + ((b >>> 0) & 4095)).toString(36);
 }
 
+/**
+ * The same recipe under another name. The id is pinned first, because it is worked out from the
+ * title: a renamed card must stay the card it was. Returns null when the name is empty.
+ */
+export function renameRaw(raw, title) {
+  const name = String(title ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  return name ? { ...raw, id: raw.id ?? recipeId(raw), title: name } : null;
+}
+
 /** The site a recipe came from, without "www.". */
 export function sourceName(url) {
   try {
