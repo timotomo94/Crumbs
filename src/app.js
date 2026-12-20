@@ -282,7 +282,10 @@ function renderCard(recipe, { renaming = false } = {}) {
     scaleControl(recipe),
     recipe.prep && h('span', { class: 'printed' }, 'Prep', h('b', {}, formatMinutes(recipe.prep))),
     recipe.cook && h('span', { class: 'printed' }, 'Cook', h('b', {}, formatMinutes(recipe.cook))),
-    !recipe.prep && !recipe.cook && recipe.total && h('span', { class: 'printed' }, 'Time', h('b', {}, formatMinutes(recipe.total))),
+    // The total as the page gives it (it can include resting or chilling), or prep and cook added up.
+    // Left out only when it would repeat the one time shown beside it.
+    recipe.total && !(Boolean(recipe.prep) !== Boolean(recipe.cook) && recipe.total === (recipe.prep || recipe.cook))
+      && h('span', { class: 'printed' }, 'Total', h('b', {}, formatMinutes(recipe.total))),
     recipe.source
       ? h('span', { class: 'printed' }, 'From', h('a', { href: recipe.url, target: '_blank', rel: 'noopener noreferrer' }, recipe.source, icon('out')))
       : recipe.author && h('span', { class: 'printed' }, 'From', h('b', {}, recipe.author)));
